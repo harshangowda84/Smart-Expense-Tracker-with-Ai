@@ -360,8 +360,25 @@ def generate_report(request):
         user = request.user
         report_generated=True
 
+        # Validate that dates are provided
+        if not start_date or not end_date:
+            messages.error(request, "Both start date and end date are required.")
+            return redirect('report')
+        
+        # Validate end_date is not before start_date
         if start_date > end_date:
             messages.error(request, "Start date cannot be greater than end date.")
+            return redirect('report')
+        
+        # Validate end_date is not in the future
+        today = date.today()
+        try:
+            end_date_obj = datetime.strptime(end_date, '%Y-%m-%d').date()
+            if end_date_obj > today:
+                messages.error(request, "End date cannot be in the future.")
+                return redirect('report')
+        except ValueError:
+            messages.error(request, "Invalid date format. Please use YYYY-MM-DD format.")
             return redirect('report')
 
         # incomes = UserIncome.objects.filter(date__range=[start_date, end_date])

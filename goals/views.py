@@ -9,10 +9,28 @@ def add_goal(request):
     if request.method == 'POST':
         form = GoalForm(request.POST)
         if form.is_valid():
+            start_date = form.cleaned_data.get('start_date')
+            end_date = form.cleaned_data.get('end_date')
+            
+            # Validate end_date is not before start_date
+            if end_date < start_date:
+                messages.error(request, 'End date cannot be before start date.')
+                return render(request, 'goals/add_goals.html', {'form': form})
+            
+            # Validate end_date is in the future
+            from django.utils import timezone
+            today = timezone.now().date()
+            if end_date < today:
+                messages.error(request, 'End date cannot be in the past.')
+                return render(request, 'goals/add_goals.html', {'form': form})
+            
             goal = form.save(commit=False)  # Don't save to database yet
             goal.owner = request.user  # Set the owner first
             goal.save()  # Now save to database
+            messages.success(request, 'Goal created successfully!')
             return redirect('list_goals')
+        else:
+            messages.error(request, 'Please correct the errors below.')
 
     form = GoalForm()
     return render(request, 'goals/add_goals.html', {'form': form})

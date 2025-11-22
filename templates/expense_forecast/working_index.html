@@ -247,6 +247,8 @@
 
 <!-- Chart.js Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/moment.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-moment@1.0.1"></script>
 <script>
 // Category Pie Chart
 {% if category_chart_data %}
@@ -274,55 +276,89 @@ new Chart(categoryCtx, {
 });
 {% endif %}
 
-// Trend Line Chart
-{% if trend_chart_data and forecast_chart_data %}
+// Trend Line Chart - Fixed Version
+{% if trend_chart_data %}
 const trendCtx = document.getElementById('trendChart').getContext('2d');
+const historicalData = [{% for item in trend_chart_data %}{ x: new Date('{{ item.date }}'), y: {{ item.amount }} }{% if not forloop.last %},{% endif %}{% endfor %}];
+const forecastData = [{% if forecast_chart_data %}{% for item in forecast_chart_data %}{ x: new Date('{{ item.date }}'), y: {{ item.amount }} }{% if not forloop.last %},{% endif %}{% endfor %}{% endif %}];
+
 new Chart(trendCtx, {
     type: 'line',
     data: {
-        datasets: [{
-            label: 'Historical Spending',
-            data: [{% for item in trend_chart_data %}{ x: '{{ item.date }}', y: {{ item.amount }} }{% if not forloop.last %},{% endif %}{% endfor %}],
-            borderColor: '#36A2EB',
-            backgroundColor: 'rgba(54, 162, 235, 0.1)',
-            tension: 0.4
-        }, {
-            label: 'AI Forecast',
-            data: [{% for item in forecast_chart_data %}{ x: '{{ item.date }}', y: {{ item.amount }} }{% if not forloop.last %},{% endif %}{% endfor %}],
-            borderColor: '#FF6384',
-            backgroundColor: 'rgba(255, 99, 132, 0.1)',
-            borderDash: [5, 5],
-            tension: 0.4
-        }]
+        datasets: [
+            {
+                label: 'Historical Spending',
+                data: historicalData,
+                borderColor: '#36A2EB',
+                backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                tension: 0.4,
+                fill: true,
+                pointRadius: 4,
+                pointBackgroundColor: '#36A2EB'
+            },
+            {% if forecast_chart_data %}
+            {
+                label: 'AI Forecast (30 Days)',
+                data: forecastData,
+                borderColor: '#FF6384',
+                backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                borderDash: [5, 5],
+                tension: 0.4,
+                fill: false,
+                pointRadius: 2,
+                pointBackgroundColor: '#FF6384'
+            }
+            {% endif %}
+        ]
     },
     options: {
         responsive: true,
+        maintainAspectRatio: true,
         scales: {
             x: {
                 type: 'time',
                 time: {
-                    parser: 'YYYY-MM-DD',
+                    unit: 'day',
                     displayFormats: {
                         day: 'MMM DD'
                     }
+                },
+                title: {
+                    display: true,
+                    text: 'Date'
                 }
             },
             y: {
                 beginAtZero: true,
+                title: {
+                    display: true,
+                    text: 'Amount (₹)'
+                },
                 ticks: {
                     callback: function(value) {
-                        return '₹' + value;
+                        return '₹' + value.toFixed(0);
                     }
                 }
             }
         },
         plugins: {
             legend: {
+                display: true,
                 position: 'top'
+            },
+            title: {
+                display: true,
+                text: 'Expense Trend & 30-Day Forecast'
             }
         }
     }
 });
+{% else %}
+// Empty state message
+const trendCtx = document.getElementById('trendChart');
+if (trendCtx) {
+    trendCtx.parentElement.innerHTML = '<p class="text-center text-muted mt-3">No expense data available for trend visualization</p>';
+}
 {% endif %}
 </script>
 
